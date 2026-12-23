@@ -1,25 +1,17 @@
-/* Dakhl service worker — offline cache for the iPhone web app (PWA).
- * Changelog: 1.0.0  1405/08/19  First version (same as Khodnegar's): offline-first cache, versioned by build hash.
- * BUILD is replaced by tools/build_web.py, so every new build installs a new cache. */
-const BUILD = '1.0.7-optional-signin';
-const CACHE = 'dakhl-' + BUILD;
-const FILES = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/maskable-512.png', './icons/apple-touch-icon.png', './icons/favicon-64.png'];
-
-self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES.map((f) => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting()));
+/* Dakhl Egg PWA: versioned cache and safe update from the older web app. */
+const CACHE = 'egg-dakhl-v2';
+const FILES = ['./','./index.html','./manifest.webmanifest','./icon.png','./icon512.png'];
+self.addEventListener('install', e => {
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, {cache:'reload'})))).then(() => self.skipWaiting()));
 });
-self.addEventListener('activate', (e) => {
-  e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k.startsWith('dakhl-') && k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
+self.addEventListener('activate', e => {
+  e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE && ['egg-dakhl-v1','dakhl-1.0.6-benyamin','dakhl-1.0.7-optional-signin'].includes(k)).map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
-self.addEventListener('fetch', (e) => {
-  const req = e.request;
-  if (req.method !== 'GET') return;
-  const url = new URL(req.url);
-  if (url.origin !== location.origin) return;
-  if (url.pathname.startsWith('/api/')) return; /* sign-in, backups: always the network */
-  if (req.mode === 'navigate') {
-    e.respondWith(caches.open(CACHE).then((c) => c.match('./index.html').then((hit) => hit || fetch(req))));
+self.addEventListener('fetch', e => {
+  if (e.request.method !== 'GET' || new URL(e.request.url).origin !== self.location.origin) return;
+  if (e.request.mode === 'navigate') {
+    e.respondWith(fetch(e.request).catch(() => caches.open(CACHE).then(c => c.match('./index.html'))));
     return;
   }
-  e.respondWith(caches.match(req, { ignoreSearch: true }).then((hit) => hit || fetch(req)));
+  e.respondWith(caches.open(CACHE).then(c => c.match(e.request).then(r => r || fetch(e.request))));
 });
