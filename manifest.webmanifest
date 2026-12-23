@@ -1,0 +1,19 @@
+{
+  "name": "دخل — حساب پخش‌ها و چک‌های مغازه",
+  "short_name": "دخل",
+  "description": "حساب پخش‌ها و چک‌های مغازه، با عکس فاکتور؛ نسیهٔ مشتری‌ها هم هست",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "dir": "rtl",
+  "lang": "fa",
+  "background_color": "#ffffff",
+  "theme_color": "#1f7a4d",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
