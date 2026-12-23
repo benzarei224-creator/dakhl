@@ -1,7 +1,7 @@
 /* Dakhl service worker — offline cache for the iPhone web app (PWA).
  * Changelog: 1.0.0  1405/08/19  First version (same as Khodnegar's): offline-first cache, versioned by build hash.
  * BUILD is replaced by tools/build_web.py, so every new build installs a new cache. */
-const BUILD = '1.0.6-benyamin';
+const BUILD = '1.0.7-optional-signin';
 const CACHE = 'dakhl-' + BUILD;
 const FILES = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/maskable-512.png', './icons/apple-touch-icon.png', './icons/favicon-64.png'];
 

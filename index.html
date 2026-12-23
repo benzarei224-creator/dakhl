@@ -434,7 +434,7 @@ const DAKHL_LOGO = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAKAAAACgCAIAAA
  * Money is kept in RIAL integers everywhere; toman is only a way of showing and typing it (unit setting).
  * Dates are kept as Gregorian 'YYYY-MM-DD' (Tehran day) and shown in the Jalali calendar.
  * Global names avoid browser globals such as top, name, status, parent (lesson from the demo). */
-const APP_VERSION = '1.0.6';
+const APP_VERSION = '1.0.7';
 const APP_SLUG = 'dakhl';
 /* the Bonyan Soft site; a local test server (plain http on this computer) talks to itself */
 const API_BASE = location.protocol === 'http:' && /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? location.origin + '/api/v1/app' : 'https://bonyansoftware.ir/api/v1/app';
@@ -809,7 +809,7 @@ const Account = (() => {
   const TTL = 180, GAP = 120, MAX_TRIES = 5;
   const acc = () => S.settings.account;
   const signedIn = () => !!acc().token;
-  const required = () => Platform.store !== 'bazaar';
+  const required = () => false; // Local ledger never requires SMS sign-in.
   const normMobile = (v) => { let m = U.en(String(v || '')).replace(/[^\d+]/g, ''); if (m.startsWith('+98')) m = '0' + m.slice(3); else if (m.startsWith('0098')) m = '0' + m.slice(4); else if (/^98\d{10}$/.test(m)) m = '0' + m.slice(2); else if (/^9\d{9}$/.test(m)) m = '0' + m; return m; };
   const okMobile = (m) => /^09\d{9}$/.test(m);
   const okName = (t) => t.length >= 2 && t.length <= 60 && /^[\p{L}\p{M}‌ .'\-]+$/u.test(t);
@@ -874,7 +874,7 @@ const Account = (() => {
 
   const TERMS = `<h3>قوانین</h3><ul>
     <li>استفادهٔ رایگان و دائمی از همه امکانات دفتر.</li>
-    <li>هر حساب با یک شمارهٔ موبایل ساخته می‌شود و فقط با کد پیامکی همان شماره باز می‌شود.</li>
+    <li>استفاده از دفتر بدون ورود امکان‌پذیر است. ورود به حساب ابری اختیاری است و با کد پیامکی همان شماره انجام می‌شود.</li>
     <li>بخش «چند مغازه» جداگانه و با کد فعال‌سازی باز می‌شود.</li>
     <li>برای حذف حساب به پشتیبانی بنیان سافت پیام بدهید.</li></ul>`;
   const PRIVACY = `<h3>حریم خصوصی</h3><ul>
@@ -898,12 +898,12 @@ const Account = (() => {
     const tick = setInterval(timers, 1000);
     const close = (cb) => { clearInterval(tick); el.remove(); open = null; if (cb) cb(); };
     const later = () => (canLater ? '<button type="button" class="link" data-later hidden>فعلاً نه، بعداً وارد می‌شوم</button>' : '');
-    const head = () => `<div class="brand"><img class="applogo" src="${DAKHL_LOGO}" alt=""><b style="font-size:20px">دخل</b>${canSkip && st.step === 'mobile' ? '<button class="link" data-skip style="margin-inline-start:auto">فعلاً نه</button>' : ''}</div>`;
+    const head = () => `<div class="brand"><img class="applogo" src="${DAKHL_LOGO}" alt=""><b style="font-size:20px">دخل</b>${canSkip && st.step !== 'done' ? '<button class="link" data-skip style="margin-inline-start:auto">ادامه بدون ورود</button>' : ''}</div>`;
     const sign = `<div class="sign">${BONYAN_SVG}<span>ساختهٔ بنیان سافت</span></div>`;
     function draw() {
       let h = '<div class="in">';
       if (st.step === 'mobile') {
-        h += `${head()}<h1>ورود به دخل</h1><p class="lead">شمارهٔ موبایل خودتان را بنویسید تا کد ورود برایتان پیامک شود. فقط همین یک بار اینترنت لازم است.</p>
+        h += `${head()}<h1>ورود به دخل</h1><p class="lead">ورود اختیاری است و فقط برای حساب کاربری و پشتیبان ابری کاربرد دارد. برای ورود شمارهٔ موبایل خودتان را بنویسید.</p>
           <div class="fld"><label for="lgMobile">شمارهٔ موبایل</label><input id="lgMobile" type="tel" inputmode="tel" autocomplete="tel" dir="ltr" style="text-align:right" placeholder="۰۹۱۲ ۳۴۵ ۶۷۸۹" maxlength="16" value="${st.mobile ? U.fa(st.mobile) : ''}"><p class="err" data-err="mobile"></p></div>
           <div class="alert" style="text-align:center">رایگان و بدون محدودیت زمانی</div>
           <label class="agree"><input type="checkbox" id="lgAgree"><span><button type="button" class="link" style="padding:0;min-height:0" data-sheet="terms">قوانین</button> و <button type="button" class="link" style="padding:0;min-height:0" data-sheet="privacy">حریم خصوصی</button> را خواندم و می‌پذیرم.</span></label>
@@ -916,7 +916,7 @@ const Account = (() => {
           <div class="otp" data-otp><input id="lgCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" aria-label="کد ۶ رقمی"><div class="cells" data-cells></div></div>
           <p class="err" data-err="code"></p>
           <div class="meta"><span data-ttl></span><button type="button" class="link" data-resend disabled></button></div>
-          <button class="save" data-verify disabled>تأیید</button>${later()}`;
+          <button class="save" data-verify disabled>تأیید</button><button class="link" data-skip>ادامه بدون ورود</button>${later()}`;
       } else if (st.step === 'profile') {
         h += `${head()}<h1>یک قدم دیگر</h1><p class="lead">نام شما برای پشتیبانی و اشتراک لازم است. فقط همین یک بار می‌پرسیم.</p>
           <div class="fld"><label for="lgFirst">نام</label><input id="lgFirst" autocomplete="given-name" maxlength="50" value="${U.esc(a.first || '')}"><p class="err" data-err="first"></p></div>
@@ -1041,7 +1041,7 @@ const Account = (() => {
     }
     el.addEventListener('click', (e) => {
       const t = e.target;
-      if (t.closest('[data-skip]')) { a.skipped = true; DB.save('settings'); close(opts.onDone); return; }
+      if (t.closest('[data-skip]')) { if (st.busy) return; a.skipped = true; DB.save('settings'); close(opts.onDone); return; }
       if (t.closest('[data-later]')) { close(opts.onDone); UI.toast('دفعهٔ بعد که برنامه را باز کنید، دوباره ورود را می‌پرسیم'); return; }
       const sh = t.closest('[data-sheet]');
       if (sh) { e.preventDefault(); const m = $('#lgMobile'); if (m) st.mobile = normMobile(m.value) || st.mobile; const ag = $('#lgAgree') && $('#lgAgree').checked; st.sheet = sh.dataset.sheet; draw(); if (ag) $('#lgAgree').checked = true; return; }
@@ -1071,9 +1071,9 @@ const Account = (() => {
   /* every start: ask for sign-in when needed, otherwise check quietly */
   function ensure(next) {
     const a = acc();
-    if (signedIn()) { if (a.needsProfile) show({ start: 'profile', onDone: next }); else { check(); next && next(); } return; }
-    if (!required() && a.skipped) return next && next();
-    show({ onDone: next });
+    if (signedIn()) check();
+    // Guest mode by default; authentication is initiated only from settings.
+    if (next) next();
   }
   let checking = false;
   async function check() {
@@ -1548,7 +1548,7 @@ function settings() {
    <div class="fld"><label for="shopName">اسم این مغازه</label><div class="sw"><input id="shopName" class="search" maxlength="60" value="${U.esc(Data.shop().name)}" style="flex:1"><button class="opt" data-act="rename">ذخیره</button></div></div>
    <div class="sw"><div><div class="lbl">${U.esc(ls.title)}</div><p>${U.esc(ls.sub)}</p></div>${ls.on ? '<span class="pill ok">فعال</span>' : '<span class="pill bad">فقط دیدنی</span>'}</div>
 
-   <div class="sw"><div><div class="lbl">حساب کاربری</div><p>${Account.signedIn() ? U.esc([`${a.first || ''} ${a.last || ''}`.trim(), Account.fmtMobile(a.mobile)].filter(Boolean).join(' · ')) : 'وارد نشده‌اید'}</p></div><button class="opt" data-act="account">${Account.signedIn() ? 'ویرایش' : 'ورود'}</button></div>
+   <div class="sw"><div><div class="lbl">حساب کاربری</div><p>${Account.signedIn() ? U.esc([`${a.first || ''} ${a.last || ''}`.trim(), Account.fmtMobile(a.mobile)].filter(Boolean).join(' · ')) : 'استفاده بدون ورود؛ حساب‌ها روی همین دستگاه ذخیره می‌شوند'}</p></div><button class="opt" data-act="account">${Account.signedIn() ? 'ویرایش' : 'ورود اختیاری'}</button></div>
   </div></div>
   <div class="card" id="g-backup"><h2>پشتیبان</h2><div class="set">
    ${Account.signedIn() ? sw('cloudOn', 'پشتیبان ابری', cl.on ? (cl.lastAt ? 'آخرین ارسال: ' + J.fmt(new Date(cl.lastAt).toISOString().slice(0, 10)) + (cl.lastErr ? ' · ' + cl.lastErr : '') : 'روزی یک بار، وقتی اینترنت وصل است') : 'خاموش؛ دفتر فقط روی همین گوشی است') : ''}
@@ -2133,7 +2133,7 @@ async function onClick(e) {
       m.textContent = r === 'unreachable' ? 'سایت بنیان سافت جواب نداد. اینترنت را بررسی کنید و دوباره بزنید.' : x && x.status === 'device_limit' ? `این اشتراک روی ${U.fa(x.max)} گوشی فعال است. در یکی از آن‌ها «تنظیمات ← حساب کاربری ← خروج از این گوشی» را بزنید یا با پشتیبانی تماس بگیرید.` : 'برای این شماره هنوز اشتراکی ثبت نشده است.';
       return;
     }
-    case 'account': if (!Account.signedIn()) { Account.show({ closable: true, onDone: () => render() }); return; } V.sheet = { type: 'account' }; break;
+    case 'account': if (!Account.signedIn() || Account.acc().needsProfile) { Account.show({ start: Account.signedIn() ? 'profile' : 'mobile', closable: true, onDone: () => render() }); return; } V.sheet = { type: 'account' }; break;
     case 'saveacc': {
       const f = $('#acFirst').value.replace(/\s+/g, ' ').trim(), l = $('#acLast').value.replace(/\s+/g, ' ').trim();
       try { await Account.saveName(f, l); V.sheet = null; UI.toast('ذخیره شد'); } catch (x) { $('#acErr').textContent = Account.msgOf(x); }
